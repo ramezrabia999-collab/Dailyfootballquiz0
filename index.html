@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مسابقة كرة القدم الأسبوعية</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    margin: 0;
+    padding: 0;
+    color: #fff;
+    overflow-x: hidden;
+    text-align: center;
+    background: linear-gradient(270deg, #ff6ec4, #7873f5, #42e695, #f9f871);
+    background-size: 800% 800%;
+    animation: gradientBG 20s ease infinite;
+  }
+  @keyframes gradientBG {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+  header { background: rgba(0,0,0,0.6); padding: 20px; font-size: 28px; font-weight: bold; text-transform: uppercase; }
+  .container { padding: 20px; max-width: 900px; margin: auto; }
+  button {
+    padding: 15px 30px;
+    margin: 10px;
+    font-size: 20px;
+    cursor: pointer;
+    border-radius: 10px;
+    border: none;
+    background: #555;
+    color: #fff;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  }
+  button:hover { transform: translateY(-3px); }
+  button.correct { background-color: #4CAF50 !important; }
+  button.wrong { background-color: #f44336 !important; }
+  #timer { font-size: 26px; margin-top: 20px; font-weight: bold; color: #ffeb3b; text-shadow: 2px 2px 4px #000; }
+  #options button { width: 90%; max-width: 400px; display: block; margin: 12px auto; }
+  input[type="text"] { width: 80%; padding: 12px; font-size: 16px; border-radius: 8px; border: 2px solid #555; background: #333; color: #fff; text-align: right; margin-bottom: 10px; }
+  ::placeholder { color: #aaa; }
+  #main-content, #competition, #league, #join, #contact, #play-again-message { display: none; padding: 20px; background: rgba(0,0,0,0.6); border-radius: 15px; margin-top: 20px; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
+  ul { list-style: none; padding: 0; }
+  li { margin: 10px 0; background: rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+
+<header>مسابقة كرة القدم الأسبوعية</header>
+<div class="container">
+  <div id="home">
+    <button onclick="showJoin()">انضم إلينا</button>
+    <button onclick="startCompetition()">ابدأ المسابقة</button>
+    <button onclick="showLeague()">الدوري</button>
+    <button onclick="showContact()">اتصل بنا</button>
+    <p style="margin-top:15px; font-size:18px;">سحب على 600 جنيه: المركز الأول 300 جنيه - المركز الثاني 200 جنيه - المركز الثالث 100 جنيه</p>
+    <p id="sweepMsg">لم يتم اختيارك في السحب إذا لم تتعدى 6000 نقطة</p>
+  </div>
+
+  <div id="join">
+    <h2>انضم إلينا</h2>
+    <p>شارك في المسابقة مع عشاق كرة القدم! <br><br> رابط المجموعة: <a href="https://www.facebook.com/groups/1674109833219633/?ref=share&mibextid=NSMWBT" target="_blank" style="color:#4CAF50;">اضغط هنا للانضمام</a></p>
+    <button onclick="showHome()">رجوع</button>
+  </div>
+
+  <div id="competition">
+    <div id="playerNameDiv">
+      <h2>أهلاً بك في المسابقة!</h2>
+      <p>سجّل اسمك مرة واحدة فقط</p>
+      <input type="text" id="playerNameInput" placeholder="اكتب اسمك" />
+      <button onclick="savePlayerName()">ابدأ اللعب</button>
+    </div>
+    <div id="question-container" style="display:none;">
+      <div id="timer">10</div>
+      <p id="points">النقاط: 0</p>
+      <p id="question"></p>
+      <div id="options"></div>
+      <button onclick="readQuestion()">🔊 اقرأ السؤال</button>
+    </div>
+  </div>
+
+  <div id="league">
+    <h2>الدوري الأسبوعي</h2>
+    <ul id="leagueList"></ul>
+    <button onclick="showHome()">رجوع</button>
+  </div>
+
+  <div id="contact">
+    <h2>اتصل بنا</h2>
+    <p>رقم التواصل: 01006577436</p>
+    <button onclick="showHome()">رجوع</button>
+  </div>
+  
+  <div id="play-again-message" class="container">
+      <h2>لقد أكملت جميع الأسئلة!</h2>
+      <p id="message-text"></p>
+      <button onclick="showHome()">العودة للصفحة الرئيسية</button>
+  </div>
+</div>
+
+<audio id="cheerAudio" src=""></audio>
+
+<script>
+const allQuestions = [
+  // أسئلة سهلة (10 أسئلة)
+  { q:'ما هو اسم ملعب ريال مدريد؟', o:['كامب نو','الأنفيلد','سانتياغو برنابيو','أليانز أرينا'], a:2 },
+  { q:'من هو النادي الأكثر فوزًا بلقب دوري أبطال أوروبا؟', o:['برشلونة','بايرن ميونخ','ريال مدريد','ليفربول'], a:2 },
+  { q:'في أي بلد أقيمت بطولة كأس العالم 2022؟', o:['قطر','روسيا','البرازيل','ألمانيا'], a:0 },
+  { q:'ما هو النادي الذي يلعب في ملعب "أنفيلد"؟', o:['مانشستر سيتي','أرسنال','تشيلسي','ليفربول'], a:3 },
+  { q:'ما هو النادي الذي يطلق عليه لقب "السيدة العجوز"؟', o:['إنتر ميلان','روما','ميلان','يوفنتوس'], a:3 },
+  { q:'ما هو لقب منتخب إيطاليا لكرة القدم؟', o:['الأتزوري','النسور','الديوك','الأسود'], a:0 },
+  { q:'ما هو لقب منتخب ألمانيا؟', o:['المانشافت','النشامى','الديوك','أسود الأطلس'], a:0 },
+  { q:'ما هو لقب منتخب البرازيل؟', o:['السامبا','الساحر','التنين','الديوك'], a:0 },
+  { q:'ما هو النادي الذي يطلق عليه لقب "الشياطين الحمر"؟', o:['يوفنتوس','مانشستر يونايتد','ميلان','إنتر ميلان'], a:1 },
+  { q:'ما هو لقب المنتخب الهولندي لكرة القدم؟', o:['الديوك','الطواحين','السامبا','التانجو'], a:1 },
+
+  // أسئلة متوسطة الصعوبة (40 سؤالاً)
+  { q:'من هو اللاعب الأكثر تتويجًا بالكرة الذهبية؟', o:['كريستيانو رونالدو','ليونيل ميسي','مارادونا','بيليه'], a:1 },
+  { q:'كم عدد ألقاب كأس العالم التي فازت بها البرازيل؟', o:['4','5','6','7'], a:1 },
+  { q:'من هو الهداف التاريخي لمنتخب مصر؟', o:['حسام حسن','محمد صلاح','عمرو زكي','أحمد حسام (ميدو)'], a:1 },
+  { q:'من هو حارس المرمى الذي فاز بالكرة الذهبية؟', o:['جانلويجي بوفون','إيكر كاسياس','ليف ياشين','مانويل نوير'], a:2 },
+  { q:'من هو المدرب الذي قاد ريال مدريد للفوز بثلاثة ألقاب متتالية في دوري أبطال أوروبا؟', o:['جوزيه مورينيو','زين الدين زيدان','كارلو أنشيلوتي','فيسينتي ديل بوسكي'], a:1 },
+  { q:'من هو صاحب لقب "الساحر المستديرة"؟', o:['دييجو مارادونا','يوهان كرويف','زين الدين زيدان','رونالدو البرازيلي'], a:0 },
+  { q:'كم مرة فازت إيطاليا بكأس العالم؟', o:['2','3','4','5'], a:2 },
+  { q:'ما هو النادي الذي فاز بلقب الدوري الإنجليزي الممتاز لأول مرة في تاريخه عام 2016؟', o:['توتنهام','ليستر سيتي','وست هام يونايتد','إيفرتون'], a:1 },
+  { q:'من هو اللاعب الملقب بـ "الظاهرة"؟', o:['رونالدو البرازيلي','زين الدين زيدان','ديفيد بيكهام','تيري هنري'], a:0 },
+  { q:'من هو الهداف التاريخي لدوري أبطال أوروبا؟', o:['ليونيل ميسي','كريستيانو رونالدو','روبرت ليفاندوفسكي','كريم بنزيما'], a:1 },
+  { q:'من هو النادي الذي لم يهبط من الدوري الإنجليزي الممتاز منذ إنشائه؟', o:['تشيلسي','مانشستر يونايتد','أرسنال','ليفربول'], a:2 },
+  { q:'من هو اللاعب الذي سجل أسرع هدف في تاريخ كأس العالم؟', o:['هاكان شوكور','بيليه','ميروسلاف كلوزه','توماس مولر'], a:0 },
+  { q:'ما هو اسم النادي السابق لليونيل ميسي قبل انتقاله إلى باريس سان جيرمان؟', o:['ريال مدريد','برشلونة','مانشستر سيتي','بايرن ميونخ'], a:1 },
+  { q:'كم عدد مرات فوز منتخب إسبانيا بكأس العالم؟', o:['0','1','2','3'], a:1 },
+  { q:'من هو أول لاعب عربي يسجل في نهائي دوري أبطال أوروبا؟', o:['رياض محرز','محمد صلاح','رباح ماجر','نور الدين أمرابط'], a:2 },
+  { q:'في أي بلد أقيمت بطولة أمم أوروبا 2016؟', o:['ألمانيا','إنجلترا','فرنسا','إيطاليا'], a:2 },
+  { q:'من هو أول لاعب أفريقي يفوز بالكرة الذهبية؟', o:['ديدييه دروجبا','صامويل إيتو','جورج ويا','يحيى توريه'], a:2 },
+  { q:'من هو اللاعب الذي سجل هدفًا بيده في مباراة في كأس العالم 1986؟', o:['بيليه','دييجو مارادونا','جارينشا','زين الدين زيدان'], a:1 },
+  { q:'كم عدد أهداف كريستيانو رونالدو الدولية؟', o:['أقل من 100','100-110','111-120','أكثر من 120'], a:2 },
+  { q:'ما هو لقب منتخب كرواتيا لكرة القدم؟', o:['النيران','السامبا','الشياطين الحمر','التنين'], a:0 },
+  { q:'من هو الهداف التاريخي لكأس العالم؟', o:['بيليه','رونالدو البرازيلي','ميروسلاف كلوزه','ليونيل ميسي'], a:2 },
+  { q:'من هو اللاعب الذي يلقب بـ "الأمير الصغير"؟', o:['ماركو ريوس','خوان رومان ريكيلمي','عمر عبد الرحمن (عموري)','فرانشيسكو توتي'], a:3 },
+  { q:'أي فريق فاز بدوري أبطال إفريقيا 11 مرة؟', o:['الزمالك','الترجي','الأهلي المصري','صن داونز'], a:2 },
+  { q:'من هو أصغر لاعب يسجل هدفاً في نهائي كأس العالم؟', o:['بيليه','كيليان مبابي','رونالدو','نيمار'], a:0 },
+  { q:'في أي دولة ولد اللاعب كريستيانو رونالدو؟', o:['البرازيل','إسبانيا','البرتغال','الأرجنتين'], a:2 },
+  { q:'ما هو اسم ملعب نادي بايرن ميونخ؟', o:['سيغنال إيدونا بارك','أليانز أرينا','كامب نو','سان سيرو'], a:1 },
+  { q:'ما هو اسم البطولة التي فاز بها ليونيل ميسي مع الأرجنتين لأول مرة في 2021؟', o:['كأس العالم','كوبا أمريكا','كأس القارات','كأس السوبر الأوروبي'], a:1 },
+  { q:'من هو الحارس الذي سجل هدفاً من منتصف الملعب في كأس العالم 2010؟', o:['إيكر كاسياس','جيانلويجي بوفون','ديدا','إيكر كاسياس'], a:2 },
+  { q:'ما هي الدولة الوحيدة التي فازت بكأس العالم للرجال والسيدات؟', o:['ألمانيا','الولايات المتحدة','اليابان','البرازيل'], a:0 },
+  { q:'من هو اللاعب الذي يحمل الرقم القياسي لأسرع هدف في تاريخ الدوري الإنجليزي؟', o:['آلان شيرر','تيري هنري','شون لونغستاف','رونالدو'], a:2 },
+  { q:'من هو المدرب الذي درب 5 أندية مختلفة في نهائيات كأس العالم؟', o:['جوزيه مورينيو','كارلوس كيروش','فابيو كابيلو','لويجي كولاني'], a:1 },
+  { q:'ما هي الدولة التي استضافت كأس العالم لأول مرة في قارتين مختلفتين؟', o:['البرازيل','فرنسا','إيطاليا','المكسيك'], a:3 },
+  { q:'من هو الهداف التاريخي لكأس العالم لأقل من 20 عامًا؟', o:['ليونيل ميسي','دييجو مارادونا','خافيير سافيولا','خوان ريكيلمي'], a:2 },
+  { q:'من هو النادي الذي فاز بأول بطولة لكأس العالم للأندية؟', o:['ريال مدريد','مانشستر يونايتد','برشلونة','كورينثيانز'], a:3 },
+  { q:'من هو اللاعب الوحيد الذي فاز بالكرة الذهبية وكأس العالم وكأس أمم أوروبا ودوري أبطال أوروبا؟', o:['بيليه','زين الدين زيدان','رونالدو','ليونيل ميسي'], a:1 },
+  { q:'من هو اللاعب الذي سجل هدفًا من ركلة حرة من مسافة 50 مترًا في كأس العالم 2002؟', o:['ديفيد بيكهام','رونالدينيو','روبرتو كارلوس','زين الدين زيدان'], a:1 },
+  { q:'من هو اللاعب الذي يلقب بـ "ملك الأهداف"؟', o:['كريستيانو رونالدو','ميسي','ليفاندوفسكي','ميروسلاف كلوزه'], a:2 },
+  { q:'من هو اللاعب الذي سجل أسرع هاتريك في تاريخ الدوري الإنجليزي؟', o:['محمد صلاح','ساديو ماني','كريستيانو رونالدو','آلان شيرر'], a:1 },
+  { q:'من هو أول حارس مرمى يسجل هدفاً في مباراة دوري أبطال أوروبا؟', o:['روبرتو كارلوس','سيرجيو راموس','روجيريو سيني','جوزيبي بوفون'], a:2 },
+  { q:'ما هو النادي الذي فاز ببطولة كأس الاتحاد الأوروبي لأول مرة في تاريخه عام 1972؟', o:['توتنهام هوتسبير','ليفربول','برشلونة','مانشستر يونايتد'], a:0 },
+  { q:'من هو المدرب الذي قاد منتخب اليونان للفوز ببطولة أمم أوروبا 2004؟', o:['أوتو ريهاغل','فيرناندو سانتوس','ديشان','رونالدو'], a:0 },
+  { q:'من هو اللاعب الذي يلقب بـ "الرجل الخارق"؟', o:['ميسي','رونالدو','بيتر تشيك','زلاتان إبراهيموفيتش'], a:3 },
+
+  // أسئلة صعبة (20 سؤالاً)
+  { q:'ما هي الدولة التي فازت بأول نسخة من كأس العالم؟', o:['البرازيل','إيطاليا','أوروغواي','ألمانيا'], a:2 },
+  { q:'ما هو النادي الذي فاز بلقب الدوري المصري الممتاز لأول مرة في تاريخه عام 2018؟', o:['الزمالك','الأهلي','الإسماعيلي','بيراميدز'], a:3 },
+  { q:'ما هو اسم الملعب الذي استضاف نهائي دوري أبطال أوروبا 2022؟', o:['ملعب فرنسا','ملعب ويمبلي','ملعب أليانز أرينا','ملعب سان سيرو'], a:0 },
+  { q:'أي من هذه الأندية يقع في مدينة ليفربول؟', o:['أرسنال','إيفرتون','مانشستر يونايتد','توتنهام'], a:1 },
+  { q:'من هو اللاعب الوحيد الذي سجل هاتريك في نهائي كأس العالم وخسر المباراة؟', o:['زيدان','ميسي','مبابي','هيغواين'], a:2 },
+  { q:'من هو أول فريق إنجليزي يفوز بدوري أبطال أوروبا؟', o:['مانشستر يونايتد','ليفربول','نوتنغهام فورست','أستون فيلا'], a:0 },
+  { q:'من هو الهداف التاريخي لنادي برشلونة؟', o:['لويس سواريز','سيزار رودريغيز','ليونيل ميسي','باولينو ألكانتارا'], a:2 },
+  { q:'من هو اللاعب الذي يلقب بـ "الرجل الحديدي"؟', o:['كريستيانو رونالدو','زلاتان إبراهيموفيتش','روبيرتو باجيو','فرانك ريبيري'], a:1 },
+  { q:'ما هو النادي الذي فاز بأول نسخة من دوري أبطال أوروبا بمسماه الجديد (1992-1993)؟', o:['ريال مدريد','إيه سي ميلان','برشلونة','مانشستر يونايتد'], a:0 },
+  { q:'من هو أصغر لاعب يفوز ببطولة كأس العالم؟', o:['بيليه','مبابي','نيمار','ميسي'], a:0 },
+  { q:'من هو أول لاعب مصري يفوز بدوري أبطال أوروبا؟', o:['محمد صلاح','أحمد حسام (ميدو)','محمد النني','محمد أبو تريكة'], a:0 },
+  { q:'من هو اللاعب الذي سجل هدفاً من منتصف الملعب في كأس العالم 1986؟', o:['ديفيد بيكهام','دييجو مارادونا','ماركوس ألونسو','بول غاسكوين'], a:1 },
+  { q:'من هو النادي الذي فاز بلقب الدوري الإنجليزي الممتاز بدون هزيمة في موسم 2003-2004؟', o:['مانشستر يونايتد','تشيلسي','أرسنال','ليفربول'], a:2 },
+  { q:'من هو أول لاعب يحرز هدفين في نهائيين متتاليين لدوري أبطال أوروبا؟', o:['ميسي','رونالدو','رؤول','ألفاريتو'], a:2 },
+  { q:'من هو النادي الذي فاز ببطولة كأس الاتحاد الأوروبي لأول مرة في تاريخه عام 1972؟', o:['توتنهام هوتسبير','ليفربول','برشلونة','مانشستر يونايتد'], a:0 },
+  { q:'من هو اللاعب الوحيد الذي فاز بكأس العالم مع منتخبين مختلفين؟', o:['ميسي','رونالدو','بيليه','لا أحد'], a:3 },
+  { q:'من هو اللاعب الذي سجل أول هدف في تاريخ كأس العالم؟', o:['لوسيان لوران','سيرجيو باتيستا','أدولفو سبينو','فاوستو روسيني'], a:0 },
+  { q:'من هو اللاعب الذي يحمل الرقم القياسي لأكثر عدد من الأهداف المسجلة في سنة تقويمية واحدة؟', o:['كريستيانو رونالدو','ليونيل ميسي','روبرت ليفاندوفسكي','جيرد مولر'], a:1 },
+  { q:'ما هو اسم الملعب الذي استضاف نهائي دوري أبطال أوروبا 2022؟', o:['ملعب فرنسا','ملعب ويمبلي','ملعب أليانز أرينا','ملعب سان سيرو'], a:0 },
+  { q:'ما هو النادي الذي فاز ببطولة كأس الاتحاد الأوروبي لأول مرة في تاريخه عام 1972؟', o:['توتنهام هوتسبير','ليفربول','برشلونة','مانشستر يونايتد'], a:0 }
+];
+
+let points = 0;
+let currentQuestionIndex = 0;
+let playerName = localStorage.getItem('playerName') || '';
+let questionTimer, timerInterval;
+let questions = [];
+
+function showHome() {
+  document.getElementById('home').style.display = 'block';
+  document.getElementById('join').style.display = 'none';
+  document.getElementById('competition').style.display = 'none';
+  document.getElementById('league').style.display = 'none';
+  document.getElementById('contact').style.display = 'none';
+  document.getElementById('play-again-message').style.display = 'none';
+}
+
+function showJoin(){ document.getElementById('home').style.display = 'none'; document.getElementById('join').style.display = 'block'; }
+function showLeague(){ document.getElementById('home').style.display = 'none'; document.getElementById('league').style.display = 'block'; updateLeague(); }
+function showContact(){ document.getElementById('home').style.display = 'none'; document.getElementById('contact').style.display = 'block'; }
+
+function startCompetition() {
+  document.getElementById('home').style.display = 'none';
+  
+  const lastCompletionDate = localStorage.getItem(playerName + '_completionDate');
+  if (lastCompletionDate) {
+    const lastCompletion = new Date(lastCompletionDate);
+    const today = new Date();
+    const nextFriday = new Date(lastCompletion);
+    nextFriday.setDate(lastCompletion.getDate() + (5 + 7 - lastCompletion.getDay()) % 7);
+
+    if (today < nextFriday) {
+      document.getElementById('play-again-message').style.display = 'block';
+      document.getElementById('message-text').innerText = `لقد أكملت جميع الأسئلة الأسبوعية. يمكنك العودة واللعب مرة أخرى يوم الجمعة القادم.`;
+      return;
+    } else {
+      localStorage.removeItem(playerName + '_completionDate');
+      localStorage.removeItem(playerName + '_points');
+      localStorage.removeItem(playerName + '_currentQuestionIndex');
+      localStorage.removeItem(playerName + '_questions');
+    }
+  }
+
+  if (playerName) {
+    document.getElementById('playerNameDiv').style.display = 'none';
+    document.getElementById('competition').style.display = 'block';
+    document.getElementById('question-container').style.display = 'block';
+    loadPlayerProgress();
+  } else {
+    document.getElementById('playerNameDiv').style.display = 'block';
+    document.getElementById('competition').style.display = 'block';
+    document.getElementById('question-container').style.display = 'none';
+  }
+}
+
+function savePlayerName(){
+  const input = document.getElementById('playerNameInput').value.trim();
+  if(!input){
+    alert('اكتب اسمك أولاً'); 
+    return;
+  }
+  playerName = input;
+  localStorage.setItem('playerName', playerName);
+  
+  const storedQuestions = localStorage.getItem(playerName + '_questions');
+  if (!storedQuestions) {
+    questions = shuffle(allQuestions).slice(0, 70); 
+    localStorage.setItem(playerName + '_questions', JSON.stringify(questions));
+    localStorage.setItem(playerName+'_points', '0');
+    localStorage.setItem(playerName + '_currentQuestionIndex', '0');
+  } else {
+    questions = JSON.parse(storedQuestions);
+  }
+  
+  document.getElementById('playerNameDiv').style.display = 'none';
+  document.getElementById('question-container').style.display = 'block';
+  loadPlayerProgress();
+}
+
+function loadPlayerProgress() {
+  const storedQuestions = localStorage.getItem(playerName + '_questions');
+  if (storedQuestions) {
+    questions = JSON.parse(storedQuestions);
+    points = parseInt(localStorage.getItem(playerName+'_points')) || 0;
+    currentQuestionIndex = parseInt(localStorage.getItem(playerName + '_currentQuestionIndex')) || 0;
+  }
+  showQuestion();
+}
+
+function showQuestion(){
+  if(currentQuestionIndex >= 70){
+    alert(`لقد أكملت 70 سؤال بنجاح! نقاطك: ${points}. ${points<6000?'لم تتمكن من المشاركة في السحب':'أنت الآن مؤهل للسحب!'}`);
+    localStorage.setItem(playerName+'_points', points);
+    localStorage.setItem(playerName + '_completionDate', new Date().toISOString());
+    savePlayerPoints(); // Make sure to save points on final completion
+    showHome();
+    return;
+  }
+  const q = questions[currentQuestionIndex];
+  document.getElementById('question').innerText = q.q;
+  const optionsDiv = document.getElementById('options');
+  optionsDiv.innerHTML='';
+  q.o.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.innerText=opt;
+    btn.onclick=()=>checkAnswer(i);
+    optionsDiv.appendChild(btn);
+  });
+  document.getElementById('points').innerText='النقاط: '+points;
+  savePlayerPoints(); // Save points to league table at the start of each question
+  startTimer();
+}
+
+function startTimer(){
+  clearTimeout(questionTimer);
+  clearInterval(timerInterval);
+  let time=10;
+  document.getElementById('timer').innerText=time;
+  timerInterval=setInterval(()=>{time--;document.getElementById('timer').innerText=time;},1000);
+  questionTimer=setTimeout(()=>{
+    clearInterval(timerInterval);
+    currentQuestionIndex++;
+    localStorage.setItem(playerName + '_currentQuestionIndex', currentQuestionIndex);
+    showQuestion();
+  },10000);
+}
+
+function checkAnswer(selected){
+  clearTimeout(questionTimer);
+  clearInterval(timerInterval);
+  const correct=questions[currentQuestionIndex].a;
+  const buttons=document.getElementById('options').children;
+  if(selected===correct){
+    points+=100;
+    document.getElementById('cheerAudio').play();
+    buttons[selected].classList.add('correct');
+  } else {
+    buttons[selected].classList.add('wrong');
+    buttons[correct].classList.add('correct');
+  }
+  for(let i=0;i<buttons.length;i++){buttons[i].disabled=true;}
+  currentQuestionIndex++;
+  localStorage.setItem(playerName+'_points', points);
+  localStorage.setItem(playerName + '_currentQuestionIndex', currentQuestionIndex);
+  savePlayerPoints(); // Save points to league table after each answer
+  setTimeout(showQuestion,1500);
+}
+
+function readQuestion(){ const utter=new SpeechSynthesisUtterance(questions[currentQuestionIndex].q); utter.lang='ar'; speechSynthesis.speak(utter); }
+
+function savePlayerPoints(){
+  let leagueData=JSON.parse(localStorage.getItem('leagueData')||'{}');
+  leagueData[playerName]=points;
+  localStorage.setItem('leagueData', JSON.stringify(leagueData));
+}
+
+function updateLeague(){
+  const leagueList=document.getElementById('leagueList');
+  leagueList.innerHTML='';
+  let leagueData=JSON.parse(localStorage.getItem('leagueData')||'{}');
+  let sorted=Object.entries(leagueData).sort((a,b)=>b[1]-a[1]);
+  sorted.slice(0,100).forEach(([name,pts],i)=>{
+    let li=document.createElement('li');
+    li.innerText=`${i+1}. ${name} - ${pts} نقطة`;
+    leagueList.appendChild(li);
+  });
+}
+
+function shuffle(array) {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+  return array;
+}
+
+// Initial check on page load
+window.onload = function() {
+  if (localStorage.getItem('playerName')) {
+    playerName = localStorage.getItem('playerName');
+    document.getElementById('playerNameInput').value = playerName;
+  }
+  showHome();
+};
+</script>
+</body>
+</html>
